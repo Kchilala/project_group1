@@ -1,5 +1,7 @@
 from transformers import pipeline
 import pickle
+import pandas as pd
+from recommendations import get_recommendations
 
 
 classifier = pipeline("text-classification", model="./spotify_model_final", device=0)
@@ -12,17 +14,17 @@ with open('label_encoder_after_proprocessing.pkl', 'rb') as f:
 with open('label_encoder.pkl', 'rb') as f:
     le_first = pickle.load(f) 
 
-print(f"{'Model shows':<15} | {'ID in database':<10} | {'Emotion'}")
-print("-" * 50)
+df = pd.read_csv(r"spotify_dataset.csv")
 
-#Decoding labels
-for i in range(len(le_second.classes_)):
-    label_name = f"LABEL_{i}"
-    category_id = le_second.inverse_transform([i])[0]
-    original_emotion = le_first.inverse_transform([category_id])[0]
-    
-    print(f"{label_name:<15} | {category_id:<10} | {original_emotion}")
-result = classifier(text, truncation=True, max_length=512)
-
-print(f"Text: {text}")
-print(f"Result: {result}")
+result = classifier(text)
+label = result[0]['label']
+label_id = int(label.split('_')[1])
+category_id = le_second.inverse_transform([label_id])[0]
+emotion = le_first.inverse_transform([category_id])[0]
+print()
+print(f"Input text:\n{text}")
+print(f"\nEmotion classified: {emotion}. Model's confidence is {result[0]['score']}\n")
+print("Personal recommendation(based on sentiment): \n")
+res = get_recommendations(df, emotion)
+for song in res:
+    print(song)
