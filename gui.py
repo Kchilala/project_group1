@@ -5,6 +5,7 @@ from transformers import pipeline
 import pickle
 
 df = pd.read_csv("cleaned_dataset_spotify.csv", nrows=50000)
+df_recommendation = pd.read_csv("spotify_dataset.csv")
 classifier = pipeline("text-classification", model="./spotify_model_final", device=-1)
 
 with open('label_encoder_after_proprocessing.pkl', 'rb') as f:
@@ -25,7 +26,7 @@ def predict_emotion(text):
     return emotion
 
 def get_recommendations(df, sentiment):
-    df_sorted = df[df["label"] == sentiment]
+    df_sorted = df[df["emotion"] == sentiment]
 
     if df_sorted.empty:
         return []
@@ -46,7 +47,7 @@ def analyze_and_recommend():
 
     try:
         emotion = predict_emotion(text)
-        results = get_recommendations(df, emotion)
+        results = get_recommendations(df_recommendation, emotion)
 
         emotion_label.config(text=f"Predicted Emotion: {emotion}")
 
