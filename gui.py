@@ -3,9 +3,11 @@ import tkinter as tk
 from tkinter import messagebox
 from transformers import pipeline
 import pickle
+import os
+from knowledge_graph_query import load_graph, get_recommendations_by_sentiment
 
 df = pd.read_csv("cleaned_dataset_spotify.csv", nrows=50000)
-df_recommendation = pd.read_csv("spotify_dataset.csv")
+df_recommendation = pd.read_csv(r"C:\Users\ninog\Desktop\spotify_dataset.csv")
 classifier = pipeline("text-classification", model="./spotify_model_final", device=-1)
 
 with open('label_encoder_after_proprocessing.pkl', 'rb') as f:
@@ -13,6 +15,12 @@ with open('label_encoder_after_proprocessing.pkl', 'rb') as f:
 
 with open('label_encoder.pkl', 'rb') as f:
     le_first = pickle.load(f)
+
+kg = None
+if os.path.exists("kg.gpickle"):
+    print("loading knowledge graph...")
+    kg = load_graph("kg.gpickle")
+    print("knowledge graph loaded.")
 
 def predict_emotion(text):
     result = classifier(text, truncation=True, max_length=512)
@@ -23,7 +31,8 @@ def predict_emotion(text):
     category_id = le_second.inverse_transform([index])[0]
     emotion = le_first.inverse_transform([category_id])[0]
 
-    return emotion
+    #return both the emotion string and the raw model index for KG lookup
+    return emotion, str(index)
 
 def get_recommendations(df, sentiment):
     df_sorted = df[df["emotion"] == sentiment]
@@ -46,12 +55,19 @@ def analyze_and_recommend():
         return
 
     try:
-        emotion = predict_emotion(text)
-        results = get_recommendations(df_recommendation, emotion)
-
+        emotion, sentiment_index = predict_emotion(text)
         emotion_label.config(text=f"Predicted Emotion: {emotion}")
-
         output_box.delete(0, tk.END)
+
+        results = []
+
+        #use kg if loaded, query directly by predicted sentiment
+        if kg is not None:
+            results = get_recommendations_by_sentiment(kg, sentiment_index, top_n=5)
+
+        #fall back to csv if kg not available or returns nothing
+        if not results:
+            results = get_recommendations(df_recommendation, emotion)
 
         if not results:
             output_box.insert(tk.END, "No recommendations found.")
