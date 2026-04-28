@@ -1,0 +1,11 @@
+[project]
+name = "ken-group01-2026"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "streamlit>=1.56.0",
+    "streamlit-agraph>=0.0.45",
+    "transformers>=5.5.4",
+]

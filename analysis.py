@@ -1,9 +1,9 @@
 import pandas as pd
 
 
-df = pd.read_csv(r"C:\Users\Alex\Desktop\Project 2-2.Prototype\spotify_dataset.csv")
-df_cleaned= pd.read_csv(r"C:\Users\Alex\Desktop\Project 2-2. Prototype\cleaned_dataset_spotify.csv")
-df_stratified = pd.read_csv(r"C:\Users\Alex\Desktop\Project 2-2. Prototype\stratified_sample_of_song_labels.csv")
+df = pd.read_csv("spotify_dataset.csv")
+df_cleaned= pd.read_csv("cleaned_dataset_spotify.csv")
+df_stratified = pd.read_csv("stratified_sample_of_song_labels.csv")
 
 all_emotions = df['emotion'].value_counts()
 print(all_emotions)

@@ -31,9 +31,9 @@ def create_stratified_sample(df):
     return df_sample
 
 
-df = pd.read_csv(r"C:\Users\Alex\Desktop\Project 2-2.Prototype\spotify_dataset.csv")
+df = pd.read_csv("spotify_dataset.csv")
 df = df.drop_duplicates(subset=['text']).copy()
-df2 = pd.read_csv(r"C:\Users\Alex\Desktop\Project 2-2. Prototype\cleaned_dataset_spotify.csv")
+df2 = pd.read_csv("cleaned_dataset_spotify.csv")
 
 
 label = LabelEncoder()
