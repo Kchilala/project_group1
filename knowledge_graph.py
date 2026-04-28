@@ -5,7 +5,7 @@ from transformers import AutoTokenizer, AutoModelForSequenceClassification
 from sklearn.preprocessing import MinMaxScaler
 import pickle
 
-USE_MODEL = True #if false uses existing labels if true uses predicted labels 
+USE_MODEL = False #if false uses existing labels if true uses predicted labels 
 
 device = "cuda" if torch.cuda.is_available() else "cpu"
 print(f"device: {device}")
@@ -108,7 +108,7 @@ def feature_similarity(r1, r2):
         abs(r1["Danceability"] - r2["Danceability"])
     )
 
-subset = df.sample(1000, random_state=42)
+subset = df.sample(1000, random_state=0)
 
 for i, r1 in subset.iterrows():
     for j, r2 in subset.iterrows():

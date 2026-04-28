@@ -7,7 +7,7 @@ import os
 from knowledge_graph_query import load_graph, get_recommendations_by_sentiment
 
 df = pd.read_csv("cleaned_dataset_spotify.csv", nrows=50000)
-df_recommendation = pd.read_csv(r"C:\Users\ninog\Desktop\spotify_dataset.csv")
+df_recommendation = pd.read_csv("spotify_dataset.csv")
 classifier = pipeline("text-classification", model="./spotify_model_final", device=-1)
 
 with open('label_encoder_after_proprocessing.pkl', 'rb') as f:
