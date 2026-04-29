@@ -24,6 +24,7 @@ def get_mock_recommendations(emotion):
     return mocks.get(emotion, ["Song A", "Song B", "Song C"])
 
 # --- CORE LOGIC ---
+
 @st.cache_resource
 def load_model():
     model_path = "./spotify_model_final"
@@ -64,7 +65,7 @@ def predict_emotion(text, classifier, le_first, le_second):
         # Mock prediction logic for demo
         emotions = get_mock_emotions()
         import random
-        return random.choice(emotions), 0.95
+        return random.choice(emotions), 0.5
 
 def get_recommendations(df, emotion):
     if df is not None and "emotion" in df.columns:
@@ -79,7 +80,7 @@ def get_recommendations(df, emotion):
 
 # --- SIDEBAR NAVIGATION ---
 st.sidebar.title("Navigation")
-page = st.sidebar.radio("Go to", ["Emotion Predictor", "Song Recommendations", "Knowledge Graph (WIP)", "About"])
+page = st.sidebar.radio("Go to", ["Emotion Predictor", "Song Recommendations", "Knowledge Graph", "About"])
 
 # --- APP LAYOUT ---
 st.title("🎵 Emotion-Based Music Discovery")
@@ -108,34 +109,176 @@ if page == "Emotion Predictor":
             st.warning("Please enter some text first.")
 
 elif page == "Song Recommendations":
-    st.header("Direct Recommendations")
-    selected_emotion = st.selectbox("Select an emotion to get music for:", get_mock_emotions())
-    
-    if st.button("Get Recommendations"):
-        recs = get_recommendations(df_rec, selected_emotion)
-        st.success(f"Top picks for '{selected_emotion}':")
-        for i, song in enumerate(recs):
-            st.write(f"{i+1}. {song}")
+    st.header("🎵 Emotion-Based Recommendations")
 
-elif page == "Knowledge Graph (WIP)":
+    if df_rec is None:
+        st.error("Dataset not loaded. Please check spotify_dataset.csv")
+    else:
+        st.write("Get recommendations based on dataset similarity + emotion labels.")
+
+        # --- Emotion selection ---
+        selected_emotion = st.selectbox(
+            "Select an emotion:",
+            get_mock_emotions()
+        )
+
+        if st.button("Get Recommendations"):
+            with st.spinner("Fetching recommendations..."):
+
+                recs = get_recommendations(df_rec, selected_emotion)
+
+                if not recs:
+                    st.warning(f"No songs found for emotion: {selected_emotion}")
+                else:
+                    st.success(f"Top picks for '{selected_emotion}':")
+
+                    for i, song in enumerate(recs):
+                        st.write(f"{i+1}. 🎧 {song}")
+
+elif page == "Knowledge Graph":
     st.header("Knowledge Graph Visualization")
-    st.write("This is a preview of how the knowledge graph could connect emotions, artists, and songs.")
-    
-    # Simple Mock Graph
-    nodes = []
-    edges = []
-    
-    emotions = get_mock_emotions()
-    for emo in emotions:
-        nodes.append(Node(id=emo, label=emo, size=400, color="#FF4B4B"))
-        songs = get_mock_recommendations(emo)
-        for song in songs:
-            nodes.append(Node(id=song, label=song, size=200, color="#1DB954"))
-            edges.append(Edge(source=emo, target=song, label="recommends"))
 
-    config = Config(width=900, height=600, directed=True, nodeHighlightBehavior=True, highlightColor="#F7A7A7")
-    
-    return_value = agraph(nodes=nodes, edges=edges, config=config)
+    # load graph
+    @st.cache_resource
+    def load_knowledge_graph():
+        if os.path.exists("kg.gpickle"):
+            try:
+                with open("kg.gpickle", "rb") as f:
+                    return pickle.load(f)
+            except Exception as e:
+                st.error(f"Error loading graph: {e}")
+                return None
+        return None
+
+    G = load_knowledge_graph()
+
+    if G is None:
+        st.warning("Knowledge graph not found. Please generate kg.gpickle first.")
+    else:
+        st.write("Explore relationships between songs, artists, genres, and emotions.")
+
+        # controls
+        st.subheader("Graph Controls")
+
+        node_types = ["all", "song", "artist", "genre", "sentiment"]
+        selected_type = st.selectbox("Filter by node type:", node_types)
+
+        if selected_type == "all":
+            filtered_nodes = list(G.nodes)
+        else:
+            filtered_nodes = [
+                n for n, d in G.nodes(data=True)
+                if d.get("type") == selected_type
+            ]
+
+        filtered_nodes = filtered_nodes[:500]
+
+        selected_node = st.selectbox("Select a node to explore:", filtered_nodes)
+
+        depth = st.slider("Graph depth:", 1, 2, 1)
+        max_nodes = st.slider("Max nodes:", 10, 100, 40)
+
+        # build subgraph
+        nodes_to_include = set([selected_node])
+        edges_to_include = set()
+
+        current_layer = set([selected_node])
+
+        for _ in range(depth):
+            next_layer = set()
+
+            for node in current_layer:
+                neighbors = list(G.neighbors(node))
+
+                for neighbor in neighbors:
+                    if len(nodes_to_include) >= max_nodes:
+                        break
+
+                    nodes_to_include.add(neighbor)
+                    next_layer.add(neighbor)
+
+                    # ✅ Keep edges explicitly
+                    edges_to_include.add((node, neighbor))
+
+            current_layer = next_layer
+
+        subgraph = G.edge_subgraph(edges_to_include).copy()
+
+        if selected_node not in subgraph:
+            subgraph.add_node(selected_node, **G.nodes[selected_node])
+
+        # visualization
+        nodes = []
+        edges = []
+
+        color_map = {
+            "song": "#1DB954",
+            "artist": "#FFD700",
+            "genre": "#8A2BE2",
+            "sentiment": "#FF4B4B"
+        }
+
+        for n, data in subgraph.nodes(data=True):
+            node_type = data.get("type", "unknown")
+
+            nodes.append(
+                Node(
+                    id=n,
+                    label=n[:40],
+                    size=15 if n == selected_node else 10,
+                    color=color_map.get(node_type, "#CCCCCC"),
+                    font={"size": 5, "color": "#ffffff"}
+                )
+            )
+
+        for u, v, data in subgraph.edges(data=True):
+            edges.append(
+                Edge(
+                    source=u,
+                    target=v,
+                    label="",
+                    title=data.get("relation", "") ,
+                    width=2 if data.get("relation") == "SIMILAR_TO" else 1
+                )
+            )
+
+        config = Config(
+            width=1000,
+            height=650,
+            directed=False,
+            physics=False,
+            nodeSpacing=100000,
+            levelSeparation=100,
+            nodeHighlightBehavior=True,
+            highlightColor="#F7A7A7",
+            hierarchical=False
+        )
+
+        agraph(nodes=nodes, edges=edges, config=config)
+
+        # node details
+        st.divider()
+        st.subheader("Node Details")
+
+        node_data = G.nodes[selected_node]
+
+        st.write(f"**Node:** {selected_node}")
+        st.write(f"**Type:** {node_data.get('type', 'unknown')}")
+
+        if node_data.get("type") == "song":
+            st.write("### Audio Features")
+            st.write(f"Tempo: {node_data.get('tempo', 'N/A')}")
+            st.write(f"Energy: {node_data.get('energy', 'N/A')}")
+            st.write(f"Danceability: {node_data.get('danceability', 'N/A')}")
+            st.write(f"Positiveness: {node_data.get('positiveness', 'N/A')}")
+
+        st.write("### Connected Nodes")
+        neighbors = list(G.neighbors(selected_node))[:10]
+
+        for n in neighbors:
+            edge_data = G.get_edge_data(selected_node, n)
+            relation = edge_data.get("relation", "")
+            st.write(f"- {n} ({relation})")
 
 elif page == "About":
     st.header("About this Project")
