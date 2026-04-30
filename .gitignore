@@ -1,0 +1,5 @@
+spotify_dataset.csv
+*.gpickle
+__pycache__/
+*.pyc
+.venv/

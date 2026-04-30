@@ -1,0 +1,5 @@
+variant,precision@5,ndcg@5,delta_precision,delta_ndcg,n_evaluated,n_skipped
+Full KG,0.898065,0.991177,0.0,0.0,465,35
+No Sentiment,0.307957,0.580932,-0.590108,-0.410245,465,35
+No Genre,0.255054,0.410012,-0.643011,-0.581165,465,35
+No BPM,0.904516,0.934377,0.006452,-0.0568,465,35
