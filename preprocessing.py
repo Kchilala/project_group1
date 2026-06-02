@@ -33,8 +33,6 @@ def create_stratified_sample(df):
 
 df = pd.read_csv("spotify_dataset.csv")
 df = df.drop_duplicates(subset=['text']).copy()
-df2 = pd.read_csv("cleaned_dataset_spotify.csv")
-
 
 label = LabelEncoder()
 df['label'] = label.fit_transform(df['emotion'])
@@ -43,8 +41,7 @@ with open('label_encoder.pkl', "wb") as f:
     pickle.dump(label, f)
 
 print(df.head())
-#cleaned_df = clean_and_preprocess(df)
-#cleaned_df.to_csv("cleaned_dataset_spotify.csv", index=False)
+df2 = clean_and_preprocess(df)
 stratified_sample = create_stratified_sample(df2)
 stratified_sample.to_csv("stratified_sample_of_song_labels.csv", index=False)
 print("Stratified sample created. Success !")
